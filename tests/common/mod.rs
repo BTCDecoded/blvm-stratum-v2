@@ -470,7 +470,11 @@ impl NodeAPI for MockNodeAPI {
     }
 }
 
-/// MockNodeAPI that records submitted blocks (for integration tests)
+/// MockNodeAPI that records submitted blocks (for integration tests).
+///
+/// Each integration-test binary compiles this module on its own, and only some of
+/// those binaries construct the mock.
+#[allow(dead_code)]
 pub struct SubmittingMockNodeAPI {
     inner: MockNodeAPI,
     pub submitted_blocks: std::sync::Arc<tokio::sync::RwLock<Vec<blvm_protocol::Block>>>,

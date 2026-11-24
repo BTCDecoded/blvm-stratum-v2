@@ -22,7 +22,11 @@ async fn main() -> Result<()> {
         let bootstrap = bootstrap.clone();
         let data_dir = data_dir.to_path_buf();
         async move {
-            let (ctx, config) = bootstrap.context_with_config::<StratumConfig>(&data_dir);
+            let (ctx, config) = bootstrap
+                .context_with_config::<StratumConfig>(&data_dir)
+                .map_err(|error| {
+                    blvm_node::module::traits::ModuleError::Other(error.to_string())
+                })?;
             let listen_addr = config.listen_addr.clone();
             let server = StratumV2Server::new(&ctx, Arc::clone(&node_api))
                 .await

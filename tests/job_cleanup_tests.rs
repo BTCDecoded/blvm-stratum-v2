@@ -30,10 +30,10 @@ async fn test_cleanup_old_jobs() {
     pool.open_channel("test-miner", 1, 1).unwrap();
 
     // Set max_jobs to 3
-    if let Some(miner) = pool.miners.get_mut("test-miner") {
-        if let Some(channel) = miner.channels.get_mut(&1) {
-            channel.max_jobs = 3;
-        }
+    if let Some(miner) = pool.miners.get_mut("test-miner")
+        && let Some(channel) = miner.channels.get_mut(&1)
+    {
+        channel.max_jobs = 3;
     }
 
     // Create 5 jobs
@@ -43,20 +43,20 @@ async fn test_cleanup_old_jobs() {
     }
 
     // A new template drops jobs past max_jobs. Five creates leave three.
-    if let Some(miner) = pool.miners.get("test-miner") {
-        if let Some(channel) = miner.channels.get(&1) {
-            assert_eq!(channel.jobs.len(), 3);
-        }
+    if let Some(miner) = pool.miners.get("test-miner")
+        && let Some(channel) = miner.channels.get(&1)
+    {
+        assert_eq!(channel.jobs.len(), 3);
     }
 
     // Cleanup old jobs
     pool.cleanup_old_jobs();
 
     // Should only have 3 jobs left (max_jobs)
-    if let Some(miner) = pool.miners.get("test-miner") {
-        if let Some(channel) = miner.channels.get(&1) {
-            assert_eq!(channel.jobs.len(), 3);
-        }
+    if let Some(miner) = pool.miners.get("test-miner")
+        && let Some(channel) = miner.channels.get(&1)
+    {
+        assert_eq!(channel.jobs.len(), 3);
     }
 }
 

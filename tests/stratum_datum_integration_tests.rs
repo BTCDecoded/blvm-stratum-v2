@@ -553,20 +553,20 @@ impl NodeAPI for MockDatumNodeAPI {
             .write()
             .await
             .push((method.to_string(), params.len()));
-        if method == "get_coinbase_payout" {
-            if let Some(ref resp) = self.datum_payout_response {
-                return Ok(resp.clone());
-            }
+        if method == "get_coinbase_payout"
+            && let Some(ref resp) = self.datum_payout_response
+        {
+            return Ok(resp.clone());
         }
-        if method == "commons_get_coinbase_outputs" {
-            if let Some(ref resp) = self.commons_payout_response {
-                return Ok(resp.clone());
-            }
+        if method == "commons_get_coinbase_outputs"
+            && let Some(ref resp) = self.commons_payout_response
+        {
+            return Ok(resp.clone());
         }
-        if method == "gridpool_get_coinbase_outputs" {
-            if let Some(ref resp) = self.gridpool_payout_response {
-                return Ok(resp.clone());
-            }
+        if method == "gridpool_get_coinbase_outputs"
+            && let Some(ref resp) = self.gridpool_payout_response
+        {
+            return Ok(resp.clone());
         }
         if method == "gridpool_note_payment" {
             return Ok(b"{}".to_vec());

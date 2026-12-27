@@ -293,6 +293,7 @@ impl StratumV2Server {
                                 // The mined header is not installed as a job. A share that repeats
                                 // it would pass proof of work, the node would answer duplicate, and
                                 // find credit would go to whoever opened a channel.
+                                // Decision: docs/decisions/mined-header-not-a-job.md
 
                                 // Broadcast SetNewPrevHashMessage to all miners
                                 // Get all active miners and their channels
@@ -615,6 +616,7 @@ impl StratumV2Server {
         // Split after: version (4) + input count (varint, typically 1 byte) +
         // first input (prevout hash 32 + index 4 + script length varint + script + sequence 4)
         // We'll split after the script length varint, allowing miners to modify the script
+        // Decision: docs/decisions/coinbase-split-after-script-len.md
         let mut split_point = 4; // version
         if coinbase_bytes.len() > split_point {
             // Skip input count varint (typically 1 byte for count=1)
@@ -1183,7 +1185,9 @@ impl StratumV2Server {
                             {
                                 warn!("commons_credit_find: {e}");
                             }
-                            // When DATUM is loaded (pool mode), submit to pool
+                            // When DATUM is loaded (pool mode), submit to pool.
+                            // A missing DATUM call does not undo the node accept.
+                            // Decision: docs/decisions/datum-submit-pow-not-bind.md
                             let block_bytes = bincode::serialize(&block).unwrap_or_default();
                             if let Err(e) = self
                                 .node_api

@@ -29,6 +29,7 @@ pub struct JobDeclarationState {
     tokens: HashMap<Vec<u8>, String>,
     token_order: std::collections::VecDeque<Vec<u8>>,
     /// Pending is per (owner, request_id). Same id on two connections cannot overwrite.
+    /// Decision: docs/decisions/jd-pending-owner-request-id.md
     pending: HashMap<(String, u32), PendingDeclare>,
     /// Last accepted declaration per connection. Empty vec = coinbase-only.
     pub last_declared_by_owner: HashMap<String, Vec<Hash>>,

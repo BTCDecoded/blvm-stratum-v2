@@ -2,6 +2,8 @@
 
 Stratum V2 mining protocol module for blvm-node.
 
+Comment decisions: [docs/decisions/README.md](docs/decisions/README.md).
+
 ## Overview
 
 This module is a miner server that frames messages with the 6-byte Stratum V2 header. It does not perform the Noise handshake, so a miner speaking public Stratum V2 will not complete a connection. Block bytes inside the process use bincode. It provides:

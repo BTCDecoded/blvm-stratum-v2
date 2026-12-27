@@ -18,6 +18,7 @@ pub struct MinerConnection {
 }
 
 /// One share identity. A repeat of this tuple is not new work.
+/// Decision: docs/decisions/seen-share-replay.md
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct SeenShare {
     channel_id: u32,
@@ -40,6 +41,7 @@ pub struct JobInfo {
     /// Previous block hash
     pub prev_hash: Hash,
     /// Merkle root of this job's block, not a root the miner invents
+    /// Decision: docs/decisions/share-merkle-root-matches-job.md
     pub merkle_root: Hash,
     /// Difficulty bits
     pub bits: u32,
@@ -78,6 +80,7 @@ pub struct MinerStats {
 }
 
 /// Bitcoin header hash: SHA256d of the 80-byte wire header (same as the node blockstore).
+/// Decision: docs/decisions/stratum-header-hash-wire.md
 pub fn stratum_header_hash(header: &blvm_protocol::BlockHeader) -> Hash {
     use sha2::{Digest, Sha256};
     let mut data = [0u8; 80];
@@ -107,6 +110,7 @@ pub struct StratumV2Pool {
     /// sha256(endpoint) miners cut from the notebook. They do not get jobs.
     banned_miners: HashSet<[u8; 32]>,
     /// Block each job was built from. Submission uses this, not a later template.
+    /// Decision: docs/decisions/submit-job-block.md
     job_blocks: HashMap<u32, Block>,
     /// Accepted shares, so a replay is not work.
     seen_shares: HashSet<SeenShare>,
@@ -445,6 +449,7 @@ impl StratumV2Pool {
         };
 
         // Banned miners do not land shares. A valid header is still submitted (H8).
+        // Decision: docs/decisions/banned-miner-still-submits-block.md
         let is_valid_share =
             if is_valid_share && self.endpoint_is_banned(endpoint) && !is_valid_block {
                 false
@@ -610,6 +615,7 @@ impl StratumV2Pool {
 
         // 4. A share meets the channel target. Network proof of work is `validate_block`.
         // The header hash is a little-endian Bitcoin uint256. The channel target is big-endian.
+        // Decision: docs/decisions/share-hash-reverse-endian.md
         let mut block_hash = self.calculate_block_hash(&header);
         block_hash.reverse();
         self.hash_less_than_or_equal(&block_hash, target)
@@ -661,6 +667,7 @@ impl StratumV2Pool {
     /// A positive value starts at Bitcoin difficulty 1 (`0x1d00ffff`) and
     /// grows easier as the value increases. The old compact expansion kept
     /// the target in the low 128 bits, so every real header failed it.
+    /// Decision: docs/decisions/channel-target-difficulty-one.md
     pub fn calculate_channel_target(&self, min_difficulty: u32) -> Result<Hash, StratumV2Error> {
         if min_difficulty == 0 {
             return Ok([0xFFu8; 32]);

@@ -30,6 +30,7 @@ pub mod message_types {
 
     /// Official SV2 Job Declaration IDs (stratumprotocol.org/specification/08-message-types/).
     /// This crate's Setup/Open/Submit tags stay the existing local numbering.
+    /// Decision: docs/decisions/local-mining-message-tags.md
     pub const ALLOCATE_MINING_JOB_TOKEN: u16 = 0x0050;
     pub const ALLOCATE_MINING_JOB_TOKEN_SUCCESS: u16 = 0x0051;
     pub const PROVIDE_MISSING_TRANSACTIONS: u16 = 0x0055;

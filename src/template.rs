@@ -36,6 +36,7 @@ pub struct BlockTemplateGenerator {
     last_from_gridpool: Arc<Mutex<bool>>,
     /// Per-connection declared txids. Missing owner = node selects.
     /// Empty vec = coinbase-only for that miner.
+    /// Decision: docs/decisions/empty-declare-coinbase-only.md
     declared_txids: Arc<Mutex<HashMap<String, Vec<Hash>>>>,
 }
 
@@ -108,6 +109,7 @@ impl BlockTemplateGenerator {
     }
 
     /// Use this miner's declaration only. Does not apply another connection's JD.
+    /// Decision: docs/decisions/declared-template-no-fallback.md
     pub async fn generate_template_for(&self, owner: &str) -> Result<Block, StratumV2Error> {
         self.generate_template_inner(Some(owner)).await
     }
@@ -141,6 +143,8 @@ impl BlockTemplateGenerator {
             }
         };
         let mut from_gridpool = false;
+        // GridPool pays only when Commons returned no list.
+        // Decision: docs/decisions/gridpool-only-when-commons-absent.md
         let payouts = if commons.is_none() {
             match self.get_gridpool_work().await? {
                 None => None,
@@ -176,6 +180,8 @@ impl BlockTemplateGenerator {
                     ))
                 })?
         } else if !commons_pairs.is_empty() {
+            // Undeclared Commons/GridPool: with-outputs, else single-address GBT.
+            // Decision: docs/decisions/undeclared-with-outputs-fallback.md
             match self
                 .node_api
                 .get_block_template_with_outputs(
@@ -219,6 +225,7 @@ impl BlockTemplateGenerator {
             // Pass 28+ NodeAPI GBT already embeds Commons (fit + BIP141).
             // Splice only when the node coinbase is still a single address
             // (published pin without Commons GBT).
+            // Decision: docs/decisions/skip-splice-when-node-pays.md
             if !node_already_pays_commons(&block.transactions[0], &outs) {
                 apply_commons_payouts(&mut block, &outs)?;
             }
@@ -238,7 +245,9 @@ impl BlockTemplateGenerator {
     }
 
     /// Explicit module id. Distinct methods — never `get_coinbase_payout`.
+    /// Decision: docs/decisions/commons-distinct-payout-method.md
     /// Holding means do not issue pool work (node-default coinbase is not a substitute).
+    /// Decision: docs/decisions/commons-holding-refuses-work.md
     async fn get_commons_work(&self) -> Result<CommonsWork, StratumV2Error> {
         if self
             .node_api
@@ -319,6 +328,7 @@ impl BlockTemplateGenerator {
 
     /// Commons absent and GridPool loaded. `issue_work: false` refuses work.
     /// An empty list is not a node-default coinbase.
+    /// Decision: docs/decisions/gridpool-empty-refuses-work.md
     async fn get_gridpool_work(&self) -> Result<Option<Vec<PayoutOut>>, StratumV2Error> {
         if self
             .node_api
@@ -372,6 +382,8 @@ impl BlockTemplateGenerator {
 
     /// Record a valid Stratum share in the notebook. Not a Bitcoin bind.
     /// Miner id is sha256(endpoint); that is not an H9 roster key.
+    /// Decision: docs/decisions/commons-miner-id-endpoint-hash.md
+    /// Decision: docs/decisions/commons-credit-not-bitcoin-bind.md
     pub async fn submit_commons_share(
         &self,
         endpoint: &str,
@@ -504,6 +516,7 @@ impl BlockTemplateGenerator {
         };
 
         // Datum path remains first-output only (existing single-output node API).
+        // Decision: docs/decisions/datum-first-output-only.md
         let first = match outputs.first().and_then(|o| o.get("script")) {
             Some(s) => s,
             None => return (None, None),
@@ -580,6 +593,7 @@ fn apply_commons_payouts(block: &mut Block, outs: &[PayoutOut]) -> Result<(), St
         .collect();
     // Coinbase wtxid is 0: payout splice does not change the witness root.
     // Keep the node's commitment when present so empty-stack recompute cannot stale it.
+    // Decision: docs/decisions/keep-node-bip141-commitment.md
     if let Some(script) = kept {
         cb_outs.push(TransactionOutput {
             value: 0,
@@ -610,6 +624,7 @@ fn apply_commons_payouts(block: &mut Block, outs: &[PayoutOut]) -> Result<(), St
 /// Same rule as consensus `fit_payouts_to_reward`: overflow is an error;
 /// shortfall tops up the first output. Budget is the node's coinbase total
 /// (subsidy, and fees if the template already included them).
+/// Decision: docs/decisions/fit-payouts-to-budget.md
 fn fit_payouts_to_budget(
     outs: &[PayoutOut],
     budget: i64,
